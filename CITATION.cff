@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use research-guardrails (rg-audit), please cite this software release."
+title: "research-guardrails: Unified 7-Gate Meta-Research & 4-Regime Scientific Figure Scene-Graph Linter CLI (rg-audit)"
+type: software
+version: "1.2.0"
+date-released: "2026-12-07"
+license: MIT
+repository-code: "https://github.com/chengqing198-lang/research-guardrails"
+authors:
+  - family-names: Wang
+    given-names: Chenchen
+    orcid: "https://orcid.org/0009-0005-4884-3861"
+    affiliation: "Xishuangbanna Tropical Botanical Garden, Chinese Academy of Sciences; University of Chinese Academy of Sciences"
