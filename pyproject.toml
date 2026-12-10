@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "research-guardrails"
-version = "1.2.0"
-description = "Research audits for leakage, spatial uncertainty, fact conservation, and references"
+version = "1.3.0"
+description = "Research audits for leakage, spatial uncertainty, fact conservation, figures, claim-to-code AST parity, PDF page layout, and 3-panel review UI"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

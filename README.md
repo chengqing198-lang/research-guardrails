@@ -1,7 +1,7 @@
-# research-guardrails 1.2.0
+# research-guardrails 1.3.0
 
-Seven CLI commands audit scientific figures, data leakage, causal design, representation shortcuts, spatial aggregation, manuscript facts, and references.  
-七项命令覆盖科学插图、数据泄漏、因果设计、表征捷径、空间聚合、稿件事实保真和 DOI 核验。
+Ten unified offline CLI commands (`rg-audit v1.3.0`) audit scientific figures, data leakage, causal design, representation shortcuts, spatial aggregation, manuscript facts, references, claim-to-code AST/config consistency, compiled PDF page layout & crop-zooms, and a 3-panel bidirectional PDF ↔ Code ↔ Findings HTML review workstation.  
+十项离线命令覆盖科学插图、数据泄漏、因果设计、表征捷径、空间聚合、稿件事实保真、DOI 核验、论文主张↔代码库 AST/配置一致性对账、合订 PDF 整页排版与 300-DPI 裁剪放大，以及左 PDF 高亮 ↔ 中代码行 ↔ 右卡片三栏交互签批台。
 
 ## Quickstart / 快速开始
 
@@ -201,3 +201,17 @@ The test command requires an available pytest installation. Use a dedicated `--b
 The offline v1.1 smoke script records each audit and the before/after SHA-256 of every external input in `VERIFICATION_RECEIPT_v110.json`. A reproduced violation has audit status FAIL and smoke verification true. The four checks cover rubber-stand aliases, metro park-distance support, NEON wood-density covariance, and PREDICTS survey timing. The metro receipt includes both the guard's city-demeaned dose share and the historical housing regression's control-adjusted share. An unavailable optional PREDICTS input is identified as skipped in the receipt.
 
 The v1.2 figure smoke script runs the installed Conda launcher on PDF and PNG inputs from the discovery funnel, Paper 6 and Paper 11. It exercises all four regimes, the three-variant comparison and a three-figure series. VERIFICATION_RECEIPT_v120.json records each exit code, finding counts and sample repair coordinates. Its before/after inventories compare filenames, SHA-256, byte sizes and modification times across all three external figure directories and the reference feature script.
+### Pre-Submission Claim-to-Code AST Parity, PDF Page Layout & 3-Panel Review Workstation / 投前主张↔代码对账、整页版式与三栏交互签批台 (v1.3.0)
+
+Zero paid OCR or cloud APIs are required: Python `ast`, `tomllib`/`json`, and `PyMuPDF` run 100% locally.
+
+```powershell
+# 8. Extract explicit/implicit/cross-ref claims (100% ID coverage) & verify against codebase AST + YAML/JSON/TOML configs:
+rg-audit claim-code --manuscript Main_Manuscript.md --repo .\repo_tree --code-index-out code_index.json --json-out claim_code.json
+
+# 9. Audit compiled multi-page manuscript PDF pagination/detached captions & export 300-DPI figure/defect zoom crops:
+rg-audit page-audit --pdf Preprint_v2_1.pdf --crop-dir page_crops --crop-dpi 300 --json-out page_audit.json
+
+# 10. Build offline zero-CDN 3-panel bidirectional HTML workstation (PDF Highlights <-> Code Viewer <-> WHERE/WHY/HOW Cards):
+rg-audit review-ui --pdf Preprint_v2_1.pdf --manuscript Main_Manuscript.md --repo .\repo_tree --out-dir review_ui
+```

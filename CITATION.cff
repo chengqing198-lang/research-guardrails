@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use research-guardrails (rg-audit), please cite this software release."
-title: "research-guardrails: Unified 7-Gate Meta-Research & 4-Regime Scientific Figure Scene-Graph Linter CLI (rg-audit)"
+title: "research-guardrails: Unified 10-Gate Meta-Research, Scientific Figure Scene-Graph, Claim-to-Code AST & 3-Panel Review Workstation CLI (rg-audit)"
 type: software
-version: "1.2.0"
-date-released: "2026-12-07"
+version: "1.3.0"
+date-released: "2026-12-10"
 license: MIT
 repository-code: "https://github.com/chengqing198-lang/research-guardrails"
 authors:
