@@ -1,8 +1,8 @@
-"""Audits for research data, manuscripts, and bibliographies."""
+"""Audits for research data, manuscripts, figures, codebases, page layouts, and bibliographies."""
 
 from importlib import import_module
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 _EXPORTS = {
     "audit_figure": "fig_audit",
@@ -14,6 +14,12 @@ _EXPORTS = {
     "audit_distance_support": "causal_hygiene",
     "audit_shortcut_decomposition": "repr_audit",
     "audit_frozen_catalogue": "repr_audit",
+    "index_codebase": "code_claim_audit",
+    "extract_manuscript_claims": "code_claim_audit",
+    "audit_claims_and_code": "code_claim_audit",
+    "audit_page_layout": "page_layout_audit",
+    "locate_quote_in_pdf": "review_workstation",
+    "build_review_workstation": "review_workstation",
 }
 __all__ = ["__version__", *_EXPORTS]
 

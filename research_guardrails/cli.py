@@ -1,4 +1,4 @@
-"""Unified command line for the research guardrails."""
+"""Unified command line for the research guardrails (v1.3.0)."""
 
 import argparse
 import json
@@ -19,7 +19,10 @@ def _check_options(parser, name, *, columns=(), numbers=(), counts=(), flags=())
 
 
 def _parser():
-    parser = argparse.ArgumentParser(prog="rg-audit", description="Audit research splits, scale, manuscript facts, and DOIs.")
+    parser = argparse.ArgumentParser(
+        prog="rg-audit",
+        description="Audit research splits, scale, figures, manuscript facts, DOIs, claim-to-code AST parity, PDF page layout, and 3-panel review UI.",
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--json-out", type=Path, help="also write the audit report to this JSON file")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -87,6 +90,7 @@ def _parser():
                        numbers=("near_threshold", "ref_min", "ref_max", "decay_scale", "max_top_cluster_energy_share"),
                        counts=("min_near_count", "min_ref_count", "min_informative_clusters")),
     ])
+
     representation = commands.add_parser("repr-audit", help="audit group shortcuts and training-frozen target labels")
     representation.add_argument("--data", required=True, type=Path)
     representation.set_defaults(check_options=[
@@ -97,6 +101,7 @@ def _parser():
                                                                    "threshold_col"), counts=("narrow_max_cells",),
                        numbers=("deficit_threshold", "quantile_cutoff", "max_label_flip_rate")),
     ])
+
     figure = commands.add_parser("fig-audit", help="inspect print-scale figure geometry and rendered colors")
     inputs = figure.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--figure", action="append", type=Path)
@@ -111,7 +116,33 @@ def _parser():
         figure.add_argument("--" + name, type=float, default=argparse.SUPPRESS)
     for name in ("no-width-check", "pure-vector", "allow-filled-bg", "allow-diverging-cmap", "allow-internal-tokens", "strict"):
         figure.add_argument("--" + name, action="store_true")
-    for subparser in (leakage, spatial, gate, bib, causal, representation, figure):
+
+    claim_code = commands.add_parser("claim-code", help="extract explicit/implicit claims and verify against codebase AST & configs")
+    claim_code.add_argument("--manuscript", required=True, type=Path, help="manuscript file (.md, .tex, .docx, .txt, or .pdf)")
+    claim_code.add_argument("--repo", type=Path, help="replication repository directory for Python AST & config verification")
+    claim_code.add_argument("--claims-json", type=Path, help="optional external/LLM claims JSON merged under 100%% coverage rule")
+    claim_code.add_argument("--code-index-out", type=Path, help="optional path to save the AST & config index JSON")
+    claim_code.add_argument("--strict", action="store_true", help="treat warnings as failures")
+
+    page_audit = commands.add_parser("page-audit", help="audit compiled multi-page PDF layout, detached captions, and export high-DPI zoom crops")
+    page_audit.add_argument("--pdf", required=True, type=Path, help="compiled manuscript PDF")
+    page_audit.add_argument("--crop-dir", type=Path, help="optional output folder for 300-DPI figure & defect zoom crops")
+    page_audit.add_argument("--crop-dpi", type=int, default=300)
+    page_audit.add_argument("--min-margin-pt", type=float, default=14.0)
+    page_audit.add_argument("--min-text-pt", type=float, default=5.5)
+    page_audit.add_argument("--min-interior-fill", type=float, default=0.16)
+    page_audit.add_argument("--strict", action="store_true", help="treat layout warnings as failures")
+
+    review_ui = commands.add_parser("review-ui", help="build offline 3-panel bidirectional PDF <-> Code <-> Findings HTML workstation")
+    review_ui.add_argument("--pdf", required=True, type=Path, help="compiled manuscript PDF")
+    review_ui.add_argument("--out-dir", required=True, type=Path, help="output directory for review_workstation.html and page PNGs")
+    review_ui.add_argument("--repo", type=Path, help="optional replication repository directory to embed in middle Code Viewer")
+    review_ui.add_argument("--manuscript", type=Path, help="optional .md/.tex/.docx source used for automatic claim-code extraction")
+    review_ui.add_argument("--report", action="append", type=Path, default=[], help="optional pre-computed audit JSON(s) to display")
+    review_ui.add_argument("--page-dpi", type=int, default=144)
+    review_ui.add_argument("--strict", action="store_true", help="exit 1 on warnings as well as errors")
+
+    for subparser in (leakage, spatial, gate, bib, causal, representation, figure, claim_code, page_audit, review_ui):
         subparser.add_argument("--json-out", type=Path, default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     return parser
 
@@ -178,6 +209,46 @@ def _dispatch(args):
             return audit_figure(paths[0], **options)
         mode = "variants" if args.variants else "series" if args.series else "figures"
         return audit_figure_set(paths, mode=mode, **options)
+
+    if args.command == "claim-code":
+        from .code_claim_audit import audit_claims_and_code
+
+        if args.code_index_out is not None:
+            distinct_output(args.code_index_out, [args.manuscript, args.claims_json])
+        return audit_claims_and_code(
+            args.manuscript,
+            repo_dir=args.repo,
+            claims_json=args.claims_json,
+            strict_warnings=args.strict,
+            code_index_out=args.code_index_out,
+        )
+
+    if args.command == "page-audit":
+        from .page_layout_audit import audit_page_layout
+
+        return audit_page_layout(
+            args.pdf,
+            min_margin_pt=args.min_margin_pt,
+            min_text_pt=args.min_text_pt,
+            min_interior_fill=args.min_interior_fill,
+            crop_dir=args.crop_dir,
+            crop_dpi=args.crop_dpi,
+            strict_warnings=args.strict,
+        )
+
+    if args.command == "review-ui":
+        from .review_workstation import build_review_workstation
+
+        return build_review_workstation(
+            args.pdf,
+            args.out_dir,
+            repo_dir=args.repo,
+            manuscript_source=args.manuscript,
+            report_paths=args.report or None,
+            page_dpi=args.page_dpi,
+            strict_warnings=args.strict,
+        )
+
     if args.command in {"causal-hygiene", "repr-audit"}:
         from . import causal_hygiene, repr_audit
         from ._geo import read_table
@@ -209,7 +280,12 @@ def _dispatch(args):
 def _check_output(args):
     if args.json_out is None:
         return
-    sources = [getattr(args, key, None) for key in ("data", "check_selector_csv", "source", "candidate", "input", "manuscript", "cache")]
+    sources = [
+        getattr(args, key, None)
+        for key in ("data", "check_selector_csv", "source", "candidate", "input", "manuscript", "cache", "pdf", "claims_json")
+    ]
+    for r in getattr(args, "report", []) or []:
+        sources.append(r)
     if getattr(args, "pipeline", None):
         path = args.pipeline.rpartition(":")[0]
         if path.lower().endswith(".py"):
@@ -222,7 +298,6 @@ def _print_report(report):
     try:
         print(payload)
     except UnicodeEncodeError:
-        # Redirected Windows consoles may have a legacy encoding.
         print(json.dumps(report, ensure_ascii=True, allow_nan=False, indent=2))
 
 
